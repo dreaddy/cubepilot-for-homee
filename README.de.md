@@ -163,7 +163,8 @@ freigeben, wenn Claude Code fragt.
 | Werkzeug | Zweck |
 |---|---|
 | `homee_status` | Verbindungsstatus, homee-Version, Nur-Lesen-Modus |
-| `homee_list_devices`, `homee_get_device` | Geräte mit Attributen und aktuellen Werten |
+| `homee_list_controls` | kompakte Übersicht der schreibbaren Attribute mit Namen und Rufnamen (`phoneticName`) von Geräten und Gruppen |
+| `homee_list_devices`, `homee_get_device` | Geräte mit Attributen und aktuellen Werten; `search` in der Liste findet auch Rufnamen |
 | `homee_set_attribute` | schalten, dimmen, fahren oder einen Gerätewert setzen |
 | `homee_list_homeegrams`, `homee_get_homeegram` | Übersicht und Details, optional roh |
 | `homee_play_homeegram`, `homee_set_homeegram_active` | ausführen, aktivieren oder deaktivieren |
@@ -176,6 +177,10 @@ freigeben, wenn Claude Code fragt.
 | `homee_compare_backup`, `homee_restore_homeegrams` | Sicherung mit aktuellem Stand vergleichen, Homeegramme wiederherstellen |
 | `homee_swap_devices_preview`, `homee_swap_devices` | Gerätetausch in allen Homeegrammen ansehen und ausführen |
 | `homee_raw_command` | Rohbefehl an homee (nur mit `ALLOW_RAW=true`) |
+
+Zum Beispiel findet `homee_list_controls` mit `{"search":"Leselampe","group_id":4}` passende Geräte
+in Gruppe 4. Ohne `group_id` wird über alle Gruppen hinweg gesucht. Gruppen können Räume oder andere
+Sammlungen sein. Bei mehreren Treffern vor `homee_set_attribute` Gruppe und Kanal prüfen.
 
 ### Beispiele
 
@@ -196,7 +201,7 @@ Das Backend stellt alles unter `/api` bereit. Bei gesetztem `API_TOKEN` den Head
 | `GET /api/nodes`, `GET /api/nodes/:id` | Geräte |
 | `PUT /api/nodes/:id/attributes/:attributeId` | Wert setzen (`{ "value": 1 }`) |
 | `GET /api/nodes/:id/usage` | Homeegramme, die ein Gerät verwenden |
-| `GET /api/groups` | Gruppen |
+| `GET /api/groups` | Gruppen mit Rufnamen und Geräte-IDs |
 | `GET /api/homeegrams`, `GET /api/homeegrams/:id` | Homeegramme (`?full=1`, `?raw=1`) |
 | `POST /api/homeegrams` | Homeegramm anlegen |
 | `PATCH /api/homeegrams/:id` | Felder wie den Namen ändern |

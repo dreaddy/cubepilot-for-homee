@@ -52,6 +52,7 @@ export interface AttributeView {
 export interface NodeView {
   id: number;
   name: string;
+  phoneticName: string;
   profile: number;
   profileName: string;
   protocol: string;
@@ -84,6 +85,7 @@ export function nodeView(n: HomeeNode): NodeView {
   return {
     id: n.id,
     name: decode(n.name),
+    phoneticName: decode(n.phonetic_name),
     profile: n.profile,
     profileName: enumName('CANodeProfile', n.profile),
     protocol: enumName('CANodeProtocol', n.protocol),
