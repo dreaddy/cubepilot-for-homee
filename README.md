@@ -158,7 +158,8 @@ the server when Claude Code asks.
 | Tool | Purpose |
 |---|---|
 | `homee_status` | connection state, homee version, read-only flag |
-| `homee_list_devices`, `homee_get_device` | devices with their attributes and current values |
+| `homee_list_controls` | compact directory of writable attributes, device and group names and spoken names (`phoneticName`) |
+| `homee_list_devices`, `homee_get_device` | devices with their attributes and current values; `search` on the list also matches spoken names |
 | `homee_set_attribute` | switch, dim, move or set a device value |
 | `homee_list_homeegrams`, `homee_get_homeegram` | overview and details, optionally raw |
 | `homee_play_homeegram`, `homee_set_homeegram_active` | run, enable or disable |
@@ -171,6 +172,10 @@ the server when Claude Code asks.
 | `homee_compare_backup`, `homee_restore_homeegrams` | compare a backup with the current state, restore homeegrams |
 | `homee_swap_devices_preview`, `homee_swap_devices` | preview and apply a device swap across all homeegrams |
 | `homee_raw_command` | raw homee API command (only with `ALLOW_RAW=true`) |
+
+For example, `homee_list_controls` with `{"search":"Reading light","group_id":4}` finds matching
+devices in group 4. Omit `group_id` to search across groups. Groups can represent rooms or other
+collections. If several devices match, check the group and channel before calling `homee_set_attribute`.
 
 ### Example prompts
 
@@ -191,7 +196,7 @@ The backend serves everything under `/api`. Send `x-api-key` if `API_TOKEN` is s
 | `GET /api/nodes`, `GET /api/nodes/:id` | devices |
 | `PUT /api/nodes/:id/attributes/:attributeId` | set a value (`{ "value": 1 }`) |
 | `GET /api/nodes/:id/usage` | homeegrams that use a device |
-| `GET /api/groups` | groups |
+| `GET /api/groups` | groups with spoken names and member node IDs |
 | `GET /api/homeegrams`, `GET /api/homeegrams/:id` | homeegrams (`?full=1`, `?raw=1`) |
 | `POST /api/homeegrams` | create a homeegram |
 | `PATCH /api/homeegrams/:id` | change fields such as the name |

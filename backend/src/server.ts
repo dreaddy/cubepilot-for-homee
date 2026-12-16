@@ -308,6 +308,7 @@ app.get('/api/groups', async () =>
   homee.state.groups.map((g) => ({
     id: g.id,
     name: decode(g.name),
+    phoneticName: decode(g.phonetic_name),
     nodeIds: homee.state.relationships.filter((r) => r.group_id === g.id && r.node_id).map((r) => r.node_id),
   })),
 );

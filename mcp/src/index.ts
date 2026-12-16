@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
+import { controlDirectory, matchesName, type Group } from './controls.ts';
+import type { NodeView } from '../../packages/homee-client/src/views.ts';
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const envFile = resolve(rootDir, '.env');
@@ -145,30 +147,52 @@ server.registerTool(
 );
 
 server.registerTool(
+  'homee_list_controls',
+  {
+    title: 'Steuerbare Geräte nach Gruppe oder Rufnamen finden',
+    description:
+      'Zum Schalten zuerst hier suchen: Geräte mit Rufnamen (phoneticName), Gruppen (z. B. Räume) und schreibbaren ' +
+      'Attributen. Für homee_set_attribute: Geräte-ID = node_id, controls[].id = attribute_id. ' +
+      'Bei mehreren Treffern Gruppe und Kanal prüfen. Für aktuelle Werte homee_list_devices verwenden.',
+    inputSchema: {
+      search: z.string().optional().describe('Teil des Namens oder Rufnamens eines Geräts oder einer Gruppe'),
+      group_id: z.number().int().optional().describe('Nur Mitglieder dieser Gruppe'),
+    },
+    annotations: { readOnlyHint: true },
+  },
+  ({ search, group_id }) =>
+    run(async () => {
+      const [nodes, groups] = await Promise.all([api('GET', '/nodes'), api('GET', '/groups')]);
+      return JSON.stringify(controlDirectory(nodes as NodeView[], groups as Group[], search, group_id));
+    }),
+);
+
+server.registerTool(
   'homee_list_devices',
   {
     title: 'Geräte auflisten',
     description:
-      'Listet Geräte (Nodes) mit ihren Attributen (ID, Typ, aktueller Wert, Einheit, schreibbar). Mit search nach Namen filtern.',
+      'Listet Geräte (Nodes) mit ihren Attributen (ID, Typ, aktueller Wert, Einheit, schreibbar). Für Gruppen und Steuerung: homee_list_controls.',
     inputSchema: {
-      search: z.string().optional().describe('Teil des Gerätenamens (ohne Groß-/Kleinschreibung)'),
+      search: z.string().optional().describe('Teil des Gerätenamens oder Rufnamens (ohne Groß-/Kleinschreibung)'),
       editable_only: z.boolean().optional().describe('Nur schreibbare Attribute anzeigen'),
     },
     annotations: { readOnlyHint: true },
   },
   ({ search, editable_only }) =>
     run(async () => {
-      const nodes = (await api('GET', '/nodes')) as any[];
+      const nodes = (await api('GET', '/nodes')) as NodeView[];
       return nodes
-        .filter((n) => !search || n.name.toLowerCase().includes(search.toLowerCase()))
+        .filter((n) => matchesName(n, search))
         .map((n) => ({
           id: n.id,
           name: n.name,
+          ...(n.phoneticName && { phoneticName: n.phoneticName }),
           profile: n.profileName,
           state: n.state,
           attributes: n.attributes
-            .filter((a: any) => !editable_only || a.editable)
-            .map((a: any) => ({
+            .filter((a) => !editable_only || a.editable)
+            .map((a) => ({
               id: a.id,
               type: a.typeName,
               value: a.value,
